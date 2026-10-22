@@ -255,7 +255,7 @@ async function syncFromSheet({ silent = false } = {}) {
     // Load existing docs once.
     const existingArr = await ResortLead.find(
       { leadId: { $in: [...desired.keys()] } },
-      { leadId: 1, sourceHash: 1, status: 1 }
+      { leadId: 1, sourceHash: 1, status: 1, followUpCount: 1, lastInteraction: 1 }
     ).lean();
     const existing = new Map(existingArr.map((d) => [d.leadId, d]));
 
@@ -311,6 +311,25 @@ async function syncFromSheet({ silent = false } = {}) {
           fromStatus: prev.status,
           toStatus: fields.status,
           detail: `${leadId} moved ${STATUS_META[prev.status]?.label || prev.status} → ${STATUS_META[fields.status]?.label || fields.status}`,
+        });
+      } else if (
+        (fields.followUpCount || 0) > (prev.followUpCount || 0) ||
+        (fields.lastInteraction && fields.lastInteraction !== (prev.lastInteraction || ""))
+      ) {
+        // the agent recorded a follow-up on their sheet row
+        activities.push({
+          source: "sync",
+          type: "followup_done",
+          leadId,
+          clientName: fields.clientName,
+          salesExec: fields.salesExec,
+          query: fields.query,
+          detail: [
+            fields.followUpCount ? `Follow-up #${fields.followUpCount}` : "Follow-up",
+            fields.lastInteraction,
+          ]
+            .filter(Boolean)
+            .join(" · "),
         });
       } else {
         activities.push({

@@ -16,6 +16,8 @@ const resortActivitySchema = new mongoose.Schema(
         "followup_set",
         "note_added",
         "reminder_done",
+        // the agent logged a follow-up in the sheet (count went up / new interaction)
+        "followup_done",
       ],
       required: true,
       index: true,
