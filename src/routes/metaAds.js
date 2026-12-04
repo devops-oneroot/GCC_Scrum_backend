@@ -10,15 +10,17 @@ const {
   getHandlers,
 } = require("../services/metaAdsService");
 
+const { PERMISSIONS, requirePermission } = require("../lib/rbac");
+
 const router = express.Router();
 
-// Meta Ads (Live) is restricted: the main admin, plus whoever the main admin has granted access.
-router.use((req, res, next) => {
-  if (!req.metaAdsAccess) {
-    return res.status(403).json({ message: "You don't have access to Meta Ads. Ask the main admin." });
-  }
-  next();
-});
+// Meta Ads (Live) is restricted: Super Admins, plus whoever a Super Admin has granted access.
+router.use(
+  requirePermission(
+    PERMISSIONS.META_ADS_VIEW,
+    "You don't have access to Meta Ads. Ask a Super Admin."
+  )
+);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 function rangeFrom(q = {}) {

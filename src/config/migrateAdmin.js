@@ -4,11 +4,12 @@ const User = require("../models/User");
 const PRIMARY_ADMIN = {
   phone: "9900768505",
   password: "9900768505",
-  name: "Admin",
+  name: "Haider",
+  superAdmin: true,
 };
 
 const ADDITIONAL_ADMINS = [
-  { phone: "8792006444", password: "8792006444", name: "Admin" },
+  { phone: "8792006444", password: "8792006444", name: "Bharath", superAdmin: true },
 ];
 
 const EXPORT_ONLY_ADMINS = [
@@ -16,7 +17,7 @@ const EXPORT_ONLY_ADMINS = [
 ];
 
 async function migratePrimaryAdmin() {
-  const { phone, password, name } = PRIMARY_ADMIN;
+  const { phone, password, name, superAdmin } = PRIMARY_ADMIN;
   const passwordHash = await bcrypt.hash(password, 10);
   let user = await User.findOne({ phone }).select("+passwordHash");
 
@@ -26,6 +27,7 @@ async function migratePrimaryAdmin() {
       phone,
       passwordHash,
       role: "admin",
+      superAdmin: !!superAdmin,
     });
     console.log(`Created admin user ${user.name} (${phone})`);
     return;
@@ -33,6 +35,7 @@ async function migratePrimaryAdmin() {
 
   user.name = name;
   user.role = "admin";
+  user.superAdmin = !!superAdmin;
   user.passwordHash = passwordHash;
   await user.save();
 
@@ -40,7 +43,7 @@ async function migratePrimaryAdmin() {
 }
 
 async function migrateAdditionalAdmins() {
-  for (const { phone, password, name } of ADDITIONAL_ADMINS) {
+  for (const { phone, password, name, superAdmin } of ADDITIONAL_ADMINS) {
     let user = await User.findOne({ phone }).select("+passwordHash");
 
     if (!user) {
@@ -50,6 +53,7 @@ async function migrateAdditionalAdmins() {
         phone,
         passwordHash,
         role: "admin",
+        superAdmin: !!superAdmin,
       });
       console.log(`Created admin user ${user.name} (${phone})`);
       continue;

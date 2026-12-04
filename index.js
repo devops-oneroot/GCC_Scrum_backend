@@ -20,6 +20,7 @@ const usersRouter = require("./src/routes/users");
 const tasksRouter = require("./src/routes/tasks");
 const emailsRouter = require("./src/routes/emails");
 const { router: whatsappRouter, webhook: whatsappWebhook } = require("./src/routes/whatsapp");
+const waLinkRouter = require("./src/routes/waLink");
 const { startAutoSync } = require("./src/services/resortSyncService");
 const { startAutoSync: startMetaAutoSync } = require("./src/services/metaSyncService");
 
@@ -74,6 +75,8 @@ app.use("/api/emails", requireAuth, emailsRouter);
 // Meta calls the webhook without a login, so it is mounted before the auth'd router.
 app.use("/api/whatsapp/webhook", whatsappWebhook);
 app.use("/api/whatsapp", requireAuth, whatsappRouter);
+// each user's own WhatsApp, linked by QR code
+app.use("/api/wa-link", requireAuth, waLinkRouter);
 
 async function start() {
   try {
@@ -85,6 +88,11 @@ async function start() {
     startMetaAutoSync();
     // Company Gmail mailboxes: full-history import + new mail every ~90s.
     require("./src/services/gmailService").startEmailSync();
+
+    // Reconnect every user's linked WhatsApp (sessions saved in wa_sessions/).
+    require("./src/services/waLinkService")
+      .restoreAll()
+      .catch((err) => console.error("WhatsApp restore failed:", err.message));
 
     // Warm the Exotel call cache so the Calls tab opens instantly.
     require("./src/services/exotelService").prewarm();

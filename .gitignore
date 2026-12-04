@@ -55,3 +55,6 @@ data/
 # Google service account key (Gmail integration) — never commit
 google-service-account.json
 *service-account*.json
+
+# WhatsApp linked-device logins (per user) — secret, never commit
+wa_sessions/
